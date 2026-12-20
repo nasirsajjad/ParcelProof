@@ -187,6 +187,29 @@ flutter run
 
 The Android emulator uses `http://10.0.2.2:5000/api` by default; the iOS simulator uses `http://127.0.0.1:5000/api`. For a physical device, open **Settings → API connection** in the app and enter the computer's LAN URL, for example `http://192.168.1.20:5000/api`. Use HTTPS for deployed environments.
 
+### Development-only demo records
+
+The optional seed command adds five parcels, five return audits, five dispute cases, and five synthetic PDF placeholders (20 records total) to the local demo seller. Every record and PDF is visibly marked **DEMO ONLY**; the PDFs are not real shipment evidence, and no existing data is updated or deleted. Seeding is disabled unless the API runs with both `NODE_ENV=development` and `PARCELPROOF_ENABLE_DEMO_SEED=1`, uses a loopback MongoDB URI (or the built-in local database), and receives an authenticated loopback request.
+
+Start the API with the development seed gate enabled:
+
+```powershell
+$env:NODE_ENV = 'development'
+$env:PARCELPROOF_ENABLE_DEMO_SEED = '1'
+npm run server
+```
+
+In another PowerShell terminal, provide the current demo seller password for the one-shot local command. The password is not saved by the script:
+
+```powershell
+$env:NODE_ENV = 'development'
+$env:PARCELPROOF_ENABLE_DEMO_SEED = '1'
+$env:PARCELPROOF_DEMO_SEED_PASSWORD = 'your-local-demo-password'
+npm --prefix server run seed:demo
+```
+
+The command is idempotent and only inserts missing marked records. It refuses to replace conflicting demo codes or files. Omit the seed environment variables from deployed environments; the seeder refuses non-local MongoDB hosts.
+
 ---
 
 ## 5. REST API Documentation
