@@ -10,7 +10,6 @@ import {
   Settings,
   LogOut,
   X,
-  Clock,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import ParcelProofLogo from '../../assets/logo/ParcelProofLogo';
@@ -29,37 +28,31 @@ export const Sidebar = ({ isOpen, onClose }) => {
       name: 'Overview',
       path: '/dashboard',
       icon: LayoutDashboard,
-      planned: false,
     },
     {
       name: 'Parcels',
       path: '/parcels',
       icon: Package,
-      planned: false,
     },
     {
       name: 'Evidence',
       path: '/evidence',
       icon: ShieldCheck,
-      planned: false,
     },
     {
       name: 'Returns',
       path: '/returns',
       icon: RotateCcw,
-      planned: true,
     },
     {
       name: 'Disputes',
       path: '/disputes',
       icon: Scale,
-      planned: true,
     },
     {
       name: 'Reports',
       path: '/reports',
       icon: BarChart3,
-      planned: true,
     },
   ];
 
@@ -123,12 +116,6 @@ export const Sidebar = ({ isOpen, onClose }) => {
                     <Icon size={18} className="flex-shrink-0" />
                     <span>{item.name}</span>
                   </div>
-                  {item.planned && (
-                    <span className="inline-flex items-center gap-1 text-[10px] uppercase font-semibold tracking-wider px-1.5 py-0.5 rounded bg-[#2A2E37] text-gray-300 border border-[#3A404D]">
-                      <Clock size={10} />
-                      Planned
-                    </span>
-                  )}
                 </NavLink>
               );
             })}

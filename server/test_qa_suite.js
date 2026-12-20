@@ -271,7 +271,7 @@ async function runSuite() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: sellerA.email, password: newPass }),
     });
-    const loginOk = loginNew.status === 200 && loginNew.body?.token;
+    const loginOk = loginNew.status === 200 && Boolean(loginNew.body?.token);
     if (loginOk) {
       tokenA = loginNew.body.token;
       sellerA.password = newPass;
@@ -958,26 +958,130 @@ async function runSuite() {
   }
 
   // ==========================================
-  // SECTION 12: PLANNED MODULE INTERFACE AUDIT
+  // SECTION 12: RETURNS, DISPUTES & REPORTING
   // ==========================================
-  console.log('\n--- EXECUTING PLANNED MODULE INTERFACE AUDIT ---');
+  console.log('\n--- EXECUTING RETURNS, DISPUTES & REPORTING AUDIT ---');
 
+  let returnAuditIdA = null;
   {
-    const resRet = await request('/returns', { headers: { Authorization: `Bearer ${tokenA}` } });
-    const resDis = await request('/disputes', { headers: { Authorization: `Bearer ${tokenA}` } });
-    const resRep = await request('/reports', { headers: { Authorization: `Bearer ${tokenA}` } });
-
-    const passed = resRet.status === 404 && resDis.status === 404 && resRep.status === 404;
-    recordResult('PLAN-01', 'Verify no fake business APIs exist for planned modules', '404 Not Found on /api/returns, /api/disputes, /api/reports', `Returns: ${resRet.status}, Disputes: ${resDis.status}, Reports: ${resRep.status}`, passed);
+    const res = await request('/returns', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${tokenA}`,
+      },
+      body: JSON.stringify({
+        parcelId: parcelIdA,
+        returnDate: new Date().toISOString(),
+        reason: 'Return inspection test case',
+        condition: { outerBoxIntact: true, securitySealIntact: false },
+        evidenceIds: [evidenceIdA],
+      }),
+    });
+    returnAuditIdA = res.body?.audit?._id;
+    const passed = res.status === 201 && res.body?.success && returnAuditIdA;
+    recordResult('RET-01', 'Create return audit with parcel evidence', '201 Created and evidence linked to seller parcel', `HTTP ${res.status}, ID: ${returnAuditIdA}`, passed);
   }
 
   {
-    const resViteRet = await request(`${CLIENT_BASE}/returns`);
-    const resViteDis = await request(`${CLIENT_BASE}/disputes`);
-    const resViteRep = await request(`${CLIENT_BASE}/reports`);
+    const res = await request('/returns', { headers: { Authorization: `Bearer ${tokenA}` } });
+    const audit = res.body?.returns?.find((item) => item._id === returnAuditIdA);
+    const passed = res.status === 200 && audit?.parcelId?.parcelCode === parcelCodeA;
+    recordResult('RET-02', 'List return audits with parcel details', '200 OK and populated seller parcel', `HTTP ${res.status}, found: ${Boolean(audit)}`, passed);
+  }
 
-    const passed = resViteRet.status === 200 && resViteDis.status === 200 && resViteRep.status === 200;
-    recordResult('PLAN-02', 'Verify frontend routes open for planned modules (/returns, /disputes, /reports)', 'HTTP 200 OK HTML for SPA routing', `Returns: ${resViteRet.status}, Disputes: ${resViteDis.status}, Reports: ${resViteRep.status}`, passed);
+  {
+    const res = await request(`/returns/${returnAuditIdA}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${tokenA}`,
+      },
+      body: JSON.stringify({
+        status: 'Dispute Required',
+        condition: { accessoriesPresent: true, notes: 'Seal was broken at receipt.' },
+      }),
+    });
+    const passed = res.status === 200 && res.body?.audit?.status === 'Dispute Required' && res.body?.audit?.condition?.accessoriesPresent === true;
+    recordResult('RET-03', 'Update inspection checklist and outcome', '200 OK with persisted condition and status', `HTTP ${res.status}, status: ${res.body?.audit?.status}`, passed);
+  }
+
+  {
+    const res = await request(`/returns/${returnAuditIdA}`, {
+      headers: { Authorization: `Bearer ${tokenB}` },
+    });
+    const passed = res.status === 404;
+    recordResult('RET-04', 'Enforce seller ownership for return audits', '404 Not Found for another seller', `HTTP ${res.status}`, passed);
+  }
+
+  let disputeIdA = null;
+  {
+    const res = await request('/disputes', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${tokenA}`,
+      },
+      body: JSON.stringify({
+        parcelId: parcelIdA,
+        returnAuditId: returnAuditIdA,
+        reason: 'Courier shortage claim test',
+        claimAmount: 14500,
+        evidenceIds: [evidenceIdA],
+      }),
+    });
+    disputeIdA = res.body?.dispute?._id;
+    const passed = res.status === 201 && res.body?.success && disputeIdA;
+    recordResult('DSP-01', 'Create dispute dossier with return and evidence links', '201 Created and parcel evidence linked', `HTTP ${res.status}, ID: ${disputeIdA}`, passed);
+  }
+
+  {
+    const res = await request(`/disputes/${disputeIdA}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${tokenA}`,
+      },
+      body: JSON.stringify({ status: 'Under Courier Review', note: 'Claim filed with courier.' }),
+    });
+    const lastEvent = res.body?.dispute?.timeline?.at(-1);
+    const passed = res.status === 200 && res.body?.dispute?.status === 'Under Courier Review' && lastEvent?.note === 'Claim filed with courier.';
+    recordResult('DSP-02', 'Update dispute status and record timeline', '200 OK with appended status history', `HTTP ${res.status}, status: ${res.body?.dispute?.status}`, passed);
+  }
+
+  {
+    const res = await request(`/disputes/${disputeIdA}`, {
+      headers: { Authorization: `Bearer ${tokenB}` },
+    });
+    const passed = res.status === 404;
+    recordResult('DSP-03', 'Enforce seller ownership for dispute dossiers', '404 Not Found for another seller', `HTTP ${res.status}`, passed);
+  }
+
+  {
+    const date = new Date().toISOString().slice(0, 10);
+    const res = await request(`/reports/summary?from=${date}&to=${date}&courier=TCS`, {
+      headers: { Authorization: `Bearer ${tokenA}` },
+    });
+    const report = res.body?.report;
+    const passed = res.status === 200 && report?.totalParcels >= 1 && report?.evidenceCoverage === 100 && report?.returnAudits >= 1 && report?.disputeCases >= 1;
+    recordResult('RPT-01', 'Calculate filtered report metrics from stored records', '200 OK with shipment, evidence, return, and dispute metrics', `HTTP ${res.status}, parcels: ${report?.totalParcels}, coverage: ${report?.evidenceCoverage}%`, passed);
+  }
+
+  {
+    const res = await request('/reports/parcels.csv?courier=TCS', {
+      headers: { Authorization: `Bearer ${tokenA}` },
+    });
+    const csv = typeof res.body === 'string' ? res.body : '';
+    const passed = res.status === 200 && (res.headers.get('content-type') || '').includes('text/csv') && csv.includes(parcelCodeA);
+    recordResult('RPT-02', 'Export seller parcel records as CSV', '200 OK CSV includes owned parcel', `HTTP ${res.status}, parcel included: ${csv.includes(parcelCodeA)}`, passed);
+  }
+
+  {
+    const resRet = await request(`${CLIENT_BASE}/returns`);
+    const resDis = await request(`${CLIENT_BASE}/disputes`);
+    const resRep = await request(`${CLIENT_BASE}/reports`);
+    const passed = resRet.status === 200 && resDis.status === 200 && resRep.status === 200;
+    recordResult('WEB-01', 'Open return, dispute, and report web routes', 'HTTP 200 OK HTML for SPA routes', `Returns: ${resRet.status}, Disputes: ${resDis.status}, Reports: ${resRep.status}`, passed);
   }
 
   // ==========================================

@@ -20,16 +20,16 @@ ParcelProof is a professional MERN stack web application engineered for online s
 
 The system encompasses six core business modules along with an integrated Overview Dashboard:
 
-### Fully Functional End-to-End Modules
+### Functional End-to-End Modules
 
-1. **Authentication & Seller Profile**
+1. **Authentication & Seller Profile** (Web and Flutter)
    - Seller registration with shop identity and phone validation.
    - Secure login powered by **bcryptjs** (salt rounds = 10) and **JWT** (JSON Web Tokens).
    - Protected routes with bearer token authentication headers and HttpOnly cookie fallback.
    - Seller profile management (shop name, official phone, warehouse address; email read-only).
    - Authenticated password modification verifying current credentials.
 
-2. **Parcel & Shipment Management**
+2. **Parcel & Shipment Management** (Web and Flutter)
    - Complete CRUD lifecycle for consignments.
    - Standardized parcel code generation (`PRCL-XXXXXX`) and e-commerce order association.
    - Tracking reference recording for Pakistani couriers (**TCS**, **Leopards**, **M&P**, **Pakistan Post**, **Other**).
@@ -37,7 +37,7 @@ The system encompasses six core business modules along with an integrated Overvi
    - Immutable shipment custody timeline recording state changes, timestamps, and milestone notes.
    - Strict seller-scoped ownership enforcement across all queries.
 
-3. **Packing Evidence Management**
+3. **Packing Evidence Management** (Web and Flutter)
    - Multi-format digital evidence intake: **JPG**, **JPEG**, **PNG**, **WEBP**, **MP4**, and **PDF**.
    - Storage limits enforced: Images & PDFs up to **10 MB**, Videos up to **50 MB**.
    - Streamed **SHA-256 cryptographic digest computation** upon file receipt via Node.js `crypto`.
@@ -45,20 +45,17 @@ The system encompasses six core business modules along with an integrated Overvi
    - Authenticated streaming endpoint for inline media preview and file download.
    - Real-time **Integrity Verification**: recalculates the SHA-256 checksum from physical disk bytes and validates against the recorded baseline using timing-safe comparison.
 
-### Planned Modules (UI Foundation Previews)
+4. **Return Inspection & Comparison** (Web and Flutter)
+   - Seller-scoped return audit records linked to original parcels.
+   - Editable inspection checklist, notes, outcome, and attached parcel evidence.
 
-4. **Return Inspection & Comparison**
-   - Side-by-side photographic inspection layout comparing original dispatch evidence against incoming customer returns.
-   - Return condition auditing checklist (tampered seals, broken packaging, accessories).
-   - Neutral planned status indicators and disabled action triggers.
+5. **Dispute Case Management** (Web and Flutter)
+   - Seller-scoped claim dossiers with claim amounts, linked evidence, and status timeline.
+   - Print-ready case dossiers; no external courier filing integration is implied.
 
-5. **Dispute Case Management**
-   - Certified dispute dossier structure for formal courier claims.
-   - Case status tracking, claim amount quantification, and case arbitration timeline.
-
-6. **Reports & Analytics**
-   - Intended carrier delivery success ratios, dispute win rates, and damage trends.
-   - Disabled export controls for CSV manifests and PDF reports.
+6. **Reports & Analytics** (Web and Flutter)
+   - Date- and courier-filtered delivery, evidence coverage, return, and dispute metrics.
+   - CSV parcel export and browser/mobile print-to-PDF output generated from stored records.
 
 ### Shared Screen
 
@@ -80,6 +77,11 @@ The system encompasses six core business modules along with an integrated Overvi
 - **Icons**: Lucide React
 - **Typography**: Manrope (headings) & Inter (body text)
 
+### Mobile
+- **Framework**: Flutter / Dart
+- **API**: Shared authenticated Express REST endpoints
+- **Capabilities**: Seller authentication, parcels, evidence upload, image/video/PDF preview, integrity checks, downloads, returns, disputes, reports, and account settings.
+
 ### Backend
 - **Runtime**: Node.js & Express.js
 - **Architecture**: MVC RESTful API architecture
@@ -91,7 +93,7 @@ The system encompasses six core business modules along with an integrated Overvi
 
 ### Database
 - **Engine**: MongoDB Community Server / MongoDB Atlas
-- **Data Models**: `User`, `Parcel`, `Evidence` with ObjectId references, composite indexes, and validation rules.
+- **Data Models**: `User`, `Parcel`, `Evidence`, `ReturnAudit`, and `DisputeCase` with seller-scoped references, indexes, and validation rules.
 
 ---
 
@@ -173,6 +175,18 @@ npm run client
 
 Open `http://localhost:5173` in your web browser.
 
+### Step 4: Run the Flutter app
+
+Install Flutter 3.13 or later and an Android/iOS device or emulator, then run:
+
+```powershell
+cd mobile
+flutter pub get
+flutter run
+```
+
+The Android emulator uses `http://10.0.2.2:5000/api` by default; the iOS simulator uses `http://127.0.0.1:5000/api`. For a physical device, open **Settings → API connection** in the app and enter the computer's LAN URL, for example `http://192.168.1.20:5000/api`. Use HTTPS for deployed environments.
+
 ---
 
 ## 5. REST API Documentation
@@ -212,6 +226,30 @@ Open `http://localhost:5173` in your web browser.
 | Method | Endpoint | Description | Access |
 |---|---|---|---|
 | `GET` | `/api/dashboard/summary` | Real-time MongoDB aggregation metrics | Private |
+
+### Return Audit Routes (`/api/returns`)
+| Method | Endpoint | Description | Access |
+|---|---|---|---|
+| `GET` | `/api/returns` | List seller return audits | Private |
+| `POST` | `/api/returns` | Create an audit for a seller-owned parcel | Private |
+| `GET` | `/api/returns/:id` | Retrieve an audit | Private |
+| `PUT` | `/api/returns/:id` | Update checklist, evidence, reason, or outcome | Private |
+| `DELETE` | `/api/returns/:id` | Delete an audit | Private |
+
+### Dispute Routes (`/api/disputes`)
+| Method | Endpoint | Description | Access |
+|---|---|---|---|
+| `GET` | `/api/disputes` | List seller claim dossiers | Private |
+| `POST` | `/api/disputes` | Create a claim dossier | Private |
+| `GET` | `/api/disputes/:id` | Retrieve a dossier | Private |
+| `PUT` | `/api/disputes/:id` | Update claim details, evidence, status, and timeline | Private |
+| `DELETE` | `/api/disputes/:id` | Delete a dossier | Private |
+
+### Report Routes (`/api/reports`)
+| Method | Endpoint | Description | Access |
+|---|---|---|---|
+| `GET` | `/api/reports/summary` | Calculate seller metrics with optional date/courier filters | Private |
+| `GET` | `/api/reports/parcels.csv` | Export filtered parcel records as CSV | Private |
 
 ---
 
