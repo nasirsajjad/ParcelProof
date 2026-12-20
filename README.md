@@ -2,6 +2,8 @@
 
 ParcelProof is a professional MERN stack web application engineered for online sellers and e-commerce enterprises operating in Pakistan. It maintains structured shipment records and preserves cryptographically verified packaging evidence (photos, video footage, shipping labels, and booking receipts) for arbitrating courier shortage claims, damaged delivery disputes, and customer return discrepancies with major carriers such as **TCS**, **Leopards**, **M&P**, and **Pakistan Post**.
 
+This repository contains the MERN web application and Express API. The Flutter mobile application is maintained separately.
+
 ---
 
 ## Application Previews
@@ -20,7 +22,7 @@ ParcelProof is a professional MERN stack web application engineered for online s
 
 The system encompasses six core business modules along with an integrated Overview Dashboard:
 
-### Fully Functional End-to-End Modules
+### Functional End-to-End Modules
 
 1. **Authentication & Seller Profile**
    - Seller registration with shop identity and phone validation.
@@ -45,20 +47,17 @@ The system encompasses six core business modules along with an integrated Overvi
    - Authenticated streaming endpoint for inline media preview and file download.
    - Real-time **Integrity Verification**: recalculates the SHA-256 checksum from physical disk bytes and validates against the recorded baseline using timing-safe comparison.
 
-### Planned Modules (UI Foundation Previews)
-
 4. **Return Inspection & Comparison**
-   - Side-by-side photographic inspection layout comparing original dispatch evidence against incoming customer returns.
-   - Return condition auditing checklist (tampered seals, broken packaging, accessories).
-   - Neutral planned status indicators and disabled action triggers.
+   - Seller-scoped return audit records linked to original parcels.
+   - Editable inspection checklist, notes, outcome, and attached parcel evidence.
 
 5. **Dispute Case Management**
-   - Certified dispute dossier structure for formal courier claims.
-   - Case status tracking, claim amount quantification, and case arbitration timeline.
+   - Seller-scoped claim dossiers with claim amounts, linked evidence, and status timeline.
+   - Print-ready case dossiers; no external courier filing integration is implied.
 
 6. **Reports & Analytics**
-   - Intended carrier delivery success ratios, dispute win rates, and damage trends.
-   - Disabled export controls for CSV manifests and PDF reports.
+   - Date- and courier-filtered delivery, evidence coverage, return, and dispute metrics.
+   - CSV parcel export and browser print-to-PDF output generated from stored records.
 
 ### Shared Screen
 
@@ -91,7 +90,7 @@ The system encompasses six core business modules along with an integrated Overvi
 
 ### Database
 - **Engine**: MongoDB Community Server / MongoDB Atlas
-- **Data Models**: `User`, `Parcel`, `Evidence` with ObjectId references, composite indexes, and validation rules.
+- **Data Models**: `User`, `Parcel`, `Evidence`, `ReturnAudit`, and `DisputeCase` with seller-scoped references, indexes, and validation rules.
 
 ---
 
@@ -159,7 +158,7 @@ MAX_PDF_SIZE_MB=10
 > **Note on Database Connection:**
 > If MongoDB Server is installed locally on Windows, ensure the service is running (`net start MongoDB` or via `services.msc`). Alternatively, paste a MongoDB Atlas URI into `server/.env`. In development environments where local MongoDB is not yet started, the server automatically initializes an in-memory database fallback to ensure uninterrupted testing.
 
-### Step 3: Run the Application
+### Step 3: Run the Web Application
 
 Start the backend server (runs on `http://localhost:5000`):
 ```powershell
@@ -172,6 +171,29 @@ npm run client
 ```
 
 Open `http://localhost:5173` in your web browser.
+
+### Development-only demo records
+
+The optional seed command adds five parcels, five return audits, five dispute cases, and five synthetic PDF placeholders (20 records total) to the local demo seller. Every record and PDF is visibly marked **DEMO ONLY**; the PDFs are not real shipment evidence, and no existing data is updated or deleted. Seeding is disabled unless the API runs with both `NODE_ENV=development` and `PARCELPROOF_ENABLE_DEMO_SEED=1`, uses a loopback MongoDB URI (or the built-in local database), and receives an authenticated loopback request.
+
+Start the API with the development seed gate enabled:
+
+```powershell
+$env:NODE_ENV = 'development'
+$env:PARCELPROOF_ENABLE_DEMO_SEED = '1'
+npm run server
+```
+
+In another PowerShell terminal, provide the current demo seller password for the one-shot local command. The password is not saved by the script:
+
+```powershell
+$env:NODE_ENV = 'development'
+$env:PARCELPROOF_ENABLE_DEMO_SEED = '1'
+$env:PARCELPROOF_DEMO_SEED_PASSWORD = 'your-local-demo-password'
+npm --prefix server run seed:demo
+```
+
+The command is idempotent and only inserts missing marked records. It refuses to replace conflicting demo codes or files. Omit the seed environment variables from deployed environments; the seeder refuses non-local MongoDB hosts.
 
 ---
 
@@ -212,6 +234,30 @@ Open `http://localhost:5173` in your web browser.
 | Method | Endpoint | Description | Access |
 |---|---|---|---|
 | `GET` | `/api/dashboard/summary` | Real-time MongoDB aggregation metrics | Private |
+
+### Return Audit Routes (`/api/returns`)
+| Method | Endpoint | Description | Access |
+|---|---|---|---|
+| `GET` | `/api/returns` | List seller return audits | Private |
+| `POST` | `/api/returns` | Create an audit for a seller-owned parcel | Private |
+| `GET` | `/api/returns/:id` | Retrieve an audit | Private |
+| `PUT` | `/api/returns/:id` | Update checklist, evidence, reason, or outcome | Private |
+| `DELETE` | `/api/returns/:id` | Delete an audit | Private |
+
+### Dispute Routes (`/api/disputes`)
+| Method | Endpoint | Description | Access |
+|---|---|---|---|
+| `GET` | `/api/disputes` | List seller claim dossiers | Private |
+| `POST` | `/api/disputes` | Create a claim dossier | Private |
+| `GET` | `/api/disputes/:id` | Retrieve a dossier | Private |
+| `PUT` | `/api/disputes/:id` | Update claim details, evidence, status, and timeline | Private |
+| `DELETE` | `/api/disputes/:id` | Delete a dossier | Private |
+
+### Report Routes (`/api/reports`)
+| Method | Endpoint | Description | Access |
+|---|---|---|---|
+| `GET` | `/api/reports/summary` | Calculate seller metrics with optional date/courier filters | Private |
+| `GET` | `/api/reports/parcels.csv` | Export filtered parcel records as CSV | Private |
 
 ---
 

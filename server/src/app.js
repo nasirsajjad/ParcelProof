@@ -8,7 +8,11 @@ const authRoutes = require('./routes/authRoutes');
 const parcelRoutes = require('./routes/parcelRoutes');
 const evidenceRoutes = require('./routes/evidenceRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
+const returnRoutes = require('./routes/returnRoutes');
+const disputeRoutes = require('./routes/disputeRoutes');
+const reportRoutes = require('./routes/reportRoutes');
 const errorHandler = require('./middleware/errorHandler');
+const { isDemoSeedEnabled } = require('./utils/devSeedGuard');
 
 const app = express();
 
@@ -70,6 +74,13 @@ app.use('/api/auth', authRoutes);
 app.use('/api/parcels', parcelRoutes);
 app.use('/api/evidence', evidenceRoutes);
 app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/returns', returnRoutes);
+app.use('/api/disputes', disputeRoutes);
+app.use('/api/reports', reportRoutes);
+
+if (isDemoSeedEnabled()) {
+  app.use('/api/dev/seed-demo', require('./routes/demoSeedRoutes'));
+}
 
 // Catch 404 for unknown API routes
 app.use('/api/*', (req, res) => {

@@ -24,10 +24,10 @@ import EvidenceLibrary from '../pages/evidence/EvidenceLibrary';
 import UploadEvidence from '../pages/evidence/UploadEvidence';
 import EvidenceDetails from '../pages/evidence/EvidenceDetails';
 
-// Planned Modules
-import ReturnsPlanned from '../pages/planned/ReturnsPlanned';
-import DisputesPlanned from '../pages/planned/DisputesPlanned';
-import ReportsPlanned from '../pages/planned/ReportsPlanned';
+// Returns, disputes, and reporting
+import ReturnsPage from '../pages/returns/ReturnsPage';
+import DisputesPage from '../pages/disputes/DisputesPage';
+import ReportsPage from '../pages/reports/ReportsPage';
 
 // Settings Pages
 import SellerProfile from '../pages/settings/SellerProfile';
@@ -106,10 +106,9 @@ export const AppRoutes = () => {
         <Route path="/evidence/upload" element={<UploadEvidence />} />
         <Route path="/evidence/:id" element={<EvidenceDetails />} />
 
-        {/* Planned Modules 4, 5, 6 */}
-        <Route path="/returns" element={<ReturnsPlanned />} />
-        <Route path="/disputes" element={<DisputesPlanned />} />
-        <Route path="/reports" element={<ReportsPlanned />} />
+        <Route path="/returns" element={<ReturnsPage />} />
+        <Route path="/disputes" element={<DisputesPage />} />
+        <Route path="/reports" element={<ReportsPage />} />
 
         {/* Settings */}
         <Route path="/settings/profile" element={<SellerProfile />} />
