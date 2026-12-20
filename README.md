@@ -2,6 +2,8 @@
 
 ParcelProof is a professional MERN stack web application engineered for online sellers and e-commerce enterprises operating in Pakistan. It maintains structured shipment records and preserves cryptographically verified packaging evidence (photos, video footage, shipping labels, and booking receipts) for arbitrating courier shortage claims, damaged delivery disputes, and customer return discrepancies with major carriers such as **TCS**, **Leopards**, **M&P**, and **Pakistan Post**.
 
+This repository contains the MERN web application and Express API. The Flutter mobile application is maintained separately.
+
 ---
 
 ## Application Previews
@@ -22,14 +24,14 @@ The system encompasses six core business modules along with an integrated Overvi
 
 ### Functional End-to-End Modules
 
-1. **Authentication & Seller Profile** (Web and Flutter)
+1. **Authentication & Seller Profile**
    - Seller registration with shop identity and phone validation.
    - Secure login powered by **bcryptjs** (salt rounds = 10) and **JWT** (JSON Web Tokens).
    - Protected routes with bearer token authentication headers and HttpOnly cookie fallback.
    - Seller profile management (shop name, official phone, warehouse address; email read-only).
    - Authenticated password modification verifying current credentials.
 
-2. **Parcel & Shipment Management** (Web and Flutter)
+2. **Parcel & Shipment Management**
    - Complete CRUD lifecycle for consignments.
    - Standardized parcel code generation (`PRCL-XXXXXX`) and e-commerce order association.
    - Tracking reference recording for Pakistani couriers (**TCS**, **Leopards**, **M&P**, **Pakistan Post**, **Other**).
@@ -37,7 +39,7 @@ The system encompasses six core business modules along with an integrated Overvi
    - Immutable shipment custody timeline recording state changes, timestamps, and milestone notes.
    - Strict seller-scoped ownership enforcement across all queries.
 
-3. **Packing Evidence Management** (Web and Flutter)
+3. **Packing Evidence Management**
    - Multi-format digital evidence intake: **JPG**, **JPEG**, **PNG**, **WEBP**, **MP4**, and **PDF**.
    - Storage limits enforced: Images & PDFs up to **10 MB**, Videos up to **50 MB**.
    - Streamed **SHA-256 cryptographic digest computation** upon file receipt via Node.js `crypto`.
@@ -45,17 +47,17 @@ The system encompasses six core business modules along with an integrated Overvi
    - Authenticated streaming endpoint for inline media preview and file download.
    - Real-time **Integrity Verification**: recalculates the SHA-256 checksum from physical disk bytes and validates against the recorded baseline using timing-safe comparison.
 
-4. **Return Inspection & Comparison** (Web and Flutter)
+4. **Return Inspection & Comparison**
    - Seller-scoped return audit records linked to original parcels.
    - Editable inspection checklist, notes, outcome, and attached parcel evidence.
 
-5. **Dispute Case Management** (Web and Flutter)
+5. **Dispute Case Management**
    - Seller-scoped claim dossiers with claim amounts, linked evidence, and status timeline.
    - Print-ready case dossiers; no external courier filing integration is implied.
 
-6. **Reports & Analytics** (Web and Flutter)
+6. **Reports & Analytics**
    - Date- and courier-filtered delivery, evidence coverage, return, and dispute metrics.
-   - CSV parcel export and browser/mobile print-to-PDF output generated from stored records.
+   - CSV parcel export and browser print-to-PDF output generated from stored records.
 
 ### Shared Screen
 
@@ -76,11 +78,6 @@ The system encompasses six core business modules along with an integrated Overvi
 - **Styling**: Tailwind CSS (White, Charcoal Black, Red design system)
 - **Icons**: Lucide React
 - **Typography**: Manrope (headings) & Inter (body text)
-
-### Mobile
-- **Framework**: Flutter / Dart
-- **API**: Shared authenticated Express REST endpoints
-- **Capabilities**: Seller authentication, parcels, evidence upload, image/video/PDF preview, integrity checks, downloads, returns, disputes, reports, and account settings.
 
 ### Backend
 - **Runtime**: Node.js & Express.js
@@ -161,7 +158,7 @@ MAX_PDF_SIZE_MB=10
 > **Note on Database Connection:**
 > If MongoDB Server is installed locally on Windows, ensure the service is running (`net start MongoDB` or via `services.msc`). Alternatively, paste a MongoDB Atlas URI into `server/.env`. In development environments where local MongoDB is not yet started, the server automatically initializes an in-memory database fallback to ensure uninterrupted testing.
 
-### Step 3: Run the Application
+### Step 3: Run the Web Application
 
 Start the backend server (runs on `http://localhost:5000`):
 ```powershell
@@ -174,18 +171,6 @@ npm run client
 ```
 
 Open `http://localhost:5173` in your web browser.
-
-### Step 4: Run the Flutter app
-
-Install Flutter 3.13 or later and an Android/iOS device or emulator, then run:
-
-```powershell
-cd mobile
-flutter pub get
-flutter run
-```
-
-The Android emulator uses `http://10.0.2.2:5000/api` by default; the iOS simulator uses `http://127.0.0.1:5000/api`. For a physical device, open **Settings → API connection** in the app and enter the computer's LAN URL, for example `http://192.168.1.20:5000/api`. Use HTTPS for deployed environments.
 
 ### Development-only demo records
 
